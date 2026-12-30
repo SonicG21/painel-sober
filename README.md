@@ -39,3 +39,9 @@ Segure o botão esquerdo do mouse sobre a prévia para comparar com a foto origi
 A escala vale para as sessões abertas pelo painel. A opção **GameMode** também altera a preferência do próprio Sober. O painel salva uma cópia da configuração anterior antes de fazer essa mudança.
 
 [Guia de opções, arquivos e desinstalação](LEIA-ME.md)
+
+## Licença
+
+O código do Painel do Sober está disponível sob a [licença MIT](LICENSE). Você pode usar, modificar e distribuir o código, inclusive em projetos comerciais, sem pedir autorização. Ao distribuir cópias ou partes substanciais do código, mantenha o aviso de direitos autorais e o texto da licença.
+
+A licença do código não abrange a foto `previa.jpg` nem suas reproduções nas capturas de tela. Os componentes externos mantêm suas próprias licenças.

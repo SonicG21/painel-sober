@@ -36,3 +36,7 @@ O painel guarda as opções em `~/.config/painel-sober/painel.json`. O registro 
 Para reinstalar, extraia o pacote e execute `bash instalar.sh` dentro da pasta. Não é preciso usar sudo. Em CachyOS, o painel usa Python 3, python-gobject, python-cairo, gtk4, flatpak, gamescope, gamemode e xorg-xkbcomp. O Sober deve estar instalado pelo Flatpak como `org.vinegarhq.Sober`. Também é possível executar `python3 painel.py` diretamente da pasta extraída.
 
 Para remover só o painel, apague a pasta `~/.local/share/painel-sober`, o link `~/.local/bin/painel-sober`, o atalho `~/.local/share/applications/local.sober.Painel.desktop` e o ícone `~/.local/share/icons/hicolor/scalable/apps/local.sober.Painel.svg`. Isso preserva o Sober e suas preferências.
+
+## Licença
+
+Você pode usar, modificar e distribuir o código do painel conforme a [licença MIT](LICENSE), inclusive para fins comerciais. Mantenha o aviso de direitos autorais e a licença nas cópias ou partes substanciais que distribuir. A foto de prévia e suas reproduções nas capturas de tela ficam fora dessa licença.

@@ -24,7 +24,7 @@ if [[ -e "$comando" || -L "$comando" ]]; then
     fi
 fi
 install -d "$destino" "$(dirname "$atalho")" "$(dirname "$icone")" "$(dirname "$comando")"
-for arquivo in motor.py teste.py cena.py teclado.py previa.jpg painel-sober.svg estilo.css LEIA-ME.md; do
+for arquivo in motor.py teste.py cena.py teclado.py previa.jpg painel-sober.svg estilo.css LEIA-ME.md LICENSE; do
     install -m 644 "$arquivo" "$destino/$arquivo"
 done
 install -m 755 painel.py "$destino/painel.py"

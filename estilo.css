@@ -1,0 +1,102 @@
+/* Dimensões e cores do Breeze Dark. */
+@define-color fundo #202326;
+@define-color painel #292c30;
+@define-color campo #151719;
+@define-color linha #55595e;
+@define-color texto #f3f4f5;
+@define-color secundario #b8c0c6;
+@define-color foco #3daee9;
+
+window.painel {
+  background: @fundo;
+  color: @texto;
+  font-family: "Noto Sans", sans-serif;
+  font-size: 13.5px;
+  font-weight: 400;
+}
+.painel .topo {
+  padding: 3px 6px 3px 10px;
+  min-height: 29px;
+  background: @fundo;
+  border-bottom: 1px solid #393c40;
+}
+.painel .titulo { font-size: 13px; font-weight: 540; }
+.painel .subtitulo { font-weight: 650; font-size: 14px; }
+.painel .detalhe { color: @secundario; font-size: 12.5px; }
+.painel .proporcao { color: @secundario; font-size: 13px; font-feature-settings: "tnum"; }
+.painel .rodape { padding: 12px 15px; border-top: 1px solid #45494d; }
+.painel .barra { padding: 7px 13px; color:#ffdb9a; background: #463824; }
+.painel .codigo {
+  font-family: "Adwaita Mono",monospace;
+  font-size: 13px;
+  background: @campo;
+  color: @texto;
+  border: 1px solid @linha;
+  border-radius: 3px;
+  padding: 10px;
+}
+.painel button {
+  background: linear-gradient(#303438, @painel);
+  border: 1px solid @linha;
+  border-radius: 4px;
+  box-shadow: none;
+  text-shadow: none;
+  -gtk-icon-shadow: none;
+  color: @texto;
+  min-height: 22px;
+  font-weight: 400;
+  padding: 4px 11px;
+}
+.painel button:hover { border-color: @foco; background: #343e45; }
+.painel button:active, .painel button:checked { background: #233e4c; border-color: @foco; }
+.painel button:focus-visible, .painel checkbutton:focus-visible { outline: 2px solid @foco; outline-offset: 2px; }
+.painel button:disabled { color: @secundario; }
+.painel button.acao { padding: 4px 13px; }
+.painel button.primario { background: #204b62; border-color: @foco; color: #f7fcff; font-weight: 550; }
+.painel button.primario:hover { background: #27607e; }
+.painel button.primario:active { background: #216a91; }
+.painel button.sutil, .painel windowcontrols button {
+  background: transparent;
+  padding: 1px;
+  margin: 0 1px;
+  color: @texto;
+  border: none;
+  border-radius: 20px;
+  min-width: 23px;
+  min-height: 23px;
+}
+.painel windowcontrols button image { background: transparent; }
+.painel button.sutil:hover, .painel windowcontrols button:hover { background: #46494e; }
+.painel windowcontrols button.close:hover { background:#c44950; }
+.painel dropdown button { padding: 3px 9px; min-height: 23px; }
+.painel dropdown arrow { color: #d2d5d8; margin-left: 6px; }
+.painel dropdown popover contents { padding: 3px; border-radius: 4px; border: 1px solid @linha; background: @painel; }
+.painel dropdown popover listview { background: @painel; color: @texto; font-weight: 400; }
+.painel dropdown popover row { padding: 6px 10px; border-radius: 2px; }
+.painel dropdown popover row:hover { background: #344653; }
+.painel dropdown popover row:selected { background: #204b62; color: @texto; }
+.painel checkbutton { margin: 0; padding: 1px 0; }
+.painel checkbutton check, .painel checkbutton radio {
+  margin-right: 7px;
+  min-width: 15px;
+  min-height: 15px;
+  background: @campo;
+  border: 1px solid #868c90;
+  box-shadow: none;
+}
+.painel checkbutton check { border-radius: 3px; }
+.painel checkbutton radio { border-radius: 50%; }
+.painel checkbutton check:checked, .painel checkbutton radio:checked {
+  background: #204b62;
+  border-color: @foco;
+  color: #71cbf5;
+}
+.painel checkbutton:hover check, .painel checkbutton:hover radio { border-color: @foco; }
+.painel .inativo { opacity: .72; }
+.painel switch { background: #484d51; border-radius: 14px; min-width:32px; min-height:16px; padding:2px; border:0; }
+.painel switch slider { min-width:16px; min-height:16px; background:#eff0f1; border:0; border-radius:50%; }
+.painel switch:checked { background: #2584b5; }
+.painel switch image { color:transparent; }
+.painel spinbutton { background:@campo; color: @texto; border:1px solid @linha; border-radius:4px; }
+.painel spinbutton button { border:none; background:transparent; padding:4px; }
+.painel spinbutton button:hover { background:#343c44; }

@@ -32,6 +32,19 @@ class PerfilTemporario(unittest.TestCase):
 
 
 class Perfis(PerfilTemporario):
+    def test_captura_de_camera_independente_por_cliente(self):
+        self.assertTrue(m.Settings.load("mocktail")[0].grab)
+        sober = m.Settings.defaults("sober")
+        sober.save()
+        mock, _ = m.Settings.load("mocktail")
+        self.assertFalse(sober.grab)
+        self.assertIn("--force-grab-cursor", m.build_command(mock, (1600, 900), 75, False))
+        self.assertNotIn("--force-grab-cursor", m.build_command(sober, (1600, 900), 75, False))
+        mock.grab = False
+        mock.save()
+        self.assertFalse(m.Settings.load("mocktail")[0].grab)
+        self.assertTrue(m.Settings.defaults("mocktail").grab)
+
     def test_preserva_formato_antigo_e_separa_os_perfis(self):
         original = b'{"game":[800,600],"refresh":75,"inactive":10,"scale":"stretch"}'
         m.PREFS.write_bytes(original)

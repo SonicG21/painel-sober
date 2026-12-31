@@ -191,22 +191,31 @@ class Settings:
         )
 
     @classmethod
+    def defaults(cls, client):
+        # O Mocktail desenha o cursor do jogo e alterna o modo relativo ao girar
+        # a câmera. Mantenha a captura do Gamescope durante essa transição.
+        return cls(client=client, grab=client == "mocktail")
+
+    @classmethod
     def load(cls, client="sober"):
         filename = profile_path(client)
+        defaults = cls.defaults(client)
         if not filename.exists():
             if client == "mocktail" and PREFS.exists():
                 # Herda a configuração visual uma vez, depois salva em arquivo próprio.
                 base, _ = cls.load("sober")
                 base.client = client
+                base.grab = defaults.grab
                 base.mock_gm = None
                 return base, ""
-            return cls(client=client), ""
+            return defaults, ""
         try:
             opts = json.loads(filename.read_text())
             if type(opts) is not dict:
                 raise ValueError("O perfil não é um objeto.")
             vals = {f.name: opts[f.name] for f in fields(cls) if f.name in opts}
             vals["client"] = client
+            vals.setdefault("grab", defaults.grab)
             obj = cls(**vals)
             obj.validate()
             obj.game = tuple(obj.game)
@@ -215,7 +224,7 @@ class Settings:
             return obj, ""
         except (TypeError, ValueError, KeyError, OSError, AttributeError):
             notice = "Não foi possível ler os ajustes. Usando os valores iniciais."
-            return cls(client=client), notice
+            return defaults, notice
 
 
 def profile_path(client):

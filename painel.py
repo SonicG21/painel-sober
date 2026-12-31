@@ -724,7 +724,7 @@ class Panel(Gtk.ApplicationWindow):
             inputs,
             "Forçar captura do mouse",
             "grab",
-            "Mantém o mouse no modo relativo, mesmo com o cursor visível.",
+            "Mantém o mouse no modo relativo para girar a câmera. Reinicie o jogo pelo painel após mudar esta opção.",
         )
         toggle(inputs, "Capturar teclado", "grab_keys", "Envia atalhos de teclado ao Gamescope.")
         toggle(
@@ -818,9 +818,10 @@ class Panel(Gtk.ApplicationWindow):
         line = box(spacing=12)
 
         def reset():
-            self.s = m.Settings(
-                installation=s.installation, client=s.client, mock_gm=s.mock_gm, gm_scope=s.gm_scope
-            )
+            self.s = m.Settings.defaults(s.client)
+            self.s.installation = s.installation
+            self.s.mock_gm = s.mock_gm
+            self.s.gm_scope = s.gm_scope
             self.rebuild()
             self.persist()
             win.close()

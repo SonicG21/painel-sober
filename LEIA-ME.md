@@ -33,7 +33,9 @@ Para perceber a diferença, escolha resoluções com proporções diferentes. Em
 
 O Gamescope usa uma sessão privada de XWayland. Com **Usar o teclado da área de trabalho**, o painel copia o mapa de teclas e os acentos para essa sessão se houver `xkbcomp` e um display X11 local. As permissões de exibição do Flatpak se aplicam só a essa execução.
 
-A sensibilidade de 100% mantém a velocidade original. O controle de cursor define o tempo de inatividade antes de ocultá-lo. Use **Forçar captura do mouse** se a câmera não acompanhar o movimento. **Capturar teclado** envia os atalhos para o Gamescope. Use **Super + G** para alternar a captura.
+A sensibilidade de 100% mantém a velocidade original. O controle de cursor define o tempo de inatividade antes de ocultá-lo. **Capturar teclado** envia os atalhos para o Gamescope. Use **Super + G** para alternar a captura do teclado.
+
+Se a câmera travar ao segurar o botão direito ou usar Shift Lock, abra **Opções → Mouse e teclado** e ative **Forçar captura do mouse**. Feche o jogo e inicie de novo pelo painel. Novos perfis do Mocktail já vêm com essa opção ligada. Se o ponteiro ficar preso até no menu, desative a opção e reinicie o jogo.
 
 ## GameMode
 

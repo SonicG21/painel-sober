@@ -1,10 +1,11 @@
 #!/usr/bin/python3
-"""Painel do Sober para Linux."""
+"""Painel do Sober e Mocktail para Linux."""
 
 import sys
 
 sys.dont_write_bytecode = True
 import shlex
+import shutil
 
 import gi
 
@@ -13,6 +14,7 @@ gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango
 
 import cena
+import desempenho as d
 import motor as m
 
 V = Gtk.Orientation.VERTICAL
@@ -130,37 +132,33 @@ def titlebar(win, title, main=False):
 class Panel(Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(
-            application=app, title="Painel do Sober", default_width=836, default_height=438
+            application=app,
+            title="Painel do Sober e Mocktail",
+            default_width=852,
+            default_height=486,
         )
         self.add_css_class("painel")
         self.set_icon_name(m.APPID)
-        self.s, notice = m.Settings.load()
         self.process = None
         self.busy = False
         self.updating = False
         self.toast_id = None
-        self.gm_known = True
+        error = ""
         try:
-            self.found = m.installations()
+            self.all_found = m.installed_clients()
         except m.PanelError as exc:
-            self.found = {}
-            notice = str(exc)
-        if self.found and self.s.installation not in self.found:
-            self.s.installation = next(iter(self.found))
-        try:
-            self.gm = m.native_gamemode()
-        except m.PanelError as exc:
-            self.gm = False
-            self.gm_known = False
-            notice = str(exc)
+            self.all_found = {k: {} for k in m.CLIENTS}
+            error = str(exc)
+        notice = self.load_client(m.last_client(self.all_found)) or error
         self.screen, self.hz = self.display_info()
-        titlebar(self, "Painel do Sober", True)
+        titlebar(self, self.get_title(), True)
         self.root = box(True)
         self.set_child(self.root)
         self.info = label("", "barra", wrap=True)
         self.info.set_max_width_chars(94)
         self.info.set_visible(False)
         self.root.append(self.info)
+        self.make_clients()
 
         scroll = Gtk.ScrolledWindow(vexpand=True, hexpand=True)
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
@@ -182,7 +180,77 @@ class Panel(Gtk.ApplicationWindow):
         if notice:
             self.message(notice)
         elif not self.found:
-            self.message("Não encontrei o Sober no Flatpak. Você ainda pode testar a escala.")
+            self.message(
+                "Instale o Sober ou o Mocktail pelo Flatpak. Você já pode testar a escala."
+            )
+
+    def load_client(self, client):
+        self.s, notice = m.Settings.load(client)
+        self.found = self.all_found[client]
+        if self.found and self.s.installation not in self.found:
+            self.s.installation = next(iter(self.found))
+        self.gm_known = True
+        try:
+            self.gm = m.game_mode(self.s)
+        except m.PanelError as exc:
+            self.gm = False
+            self.gm_known = False
+            notice = str(exc)
+        if client == "mocktail" and not m.MOCK_PREFS.exists():
+            try:
+                self.s.save()
+            except OSError as exc:
+                notice = f"Não consegui salvar o perfil do Mocktail. {exc}"
+        return notice
+
+    def make_clients(self):
+        self.clientbar = box(classes="clientes")
+        self.tabs = {}
+        icons = Gtk.IconTheme.get_for_display(self.get_display())
+        for client, name in m.CLIENTS.items():
+            tab = Gtk.ToggleButton()
+            item = box(spacing=8, halign=CENTER)
+            if icons.has_icon(m.APPS[client]):
+                item.append(image(m.APPS[client], 20))
+            item.append(label(name))
+            tab.set_child(item)
+            if self.tabs:
+                tab.set_group(next(iter(self.tabs.values())))
+            tab.set_active(client == self.s.client)
+            installed = self.all_found[client]
+            tab.set_sensitive(bool(installed))
+            tab.set_tooltip_text(
+                f"Usar o perfil do {name}"
+                if installed
+                else f"Instale {m.APPS[client]} pelo Flatpak e reabra o painel."
+            )
+            tab.connect("toggled", self.choose_client, client)
+            self.clientbar.append(tab)
+            self.tabs[client] = tab
+        self.clientbar.append(box(hexpand=True))
+        self.version = label("", "detalhe")
+        self.clientbar.append(self.version)
+        self.root.append(self.clientbar)
+
+    def choose_client(self, tab, client):
+        if not tab.get_active() or client == self.s.client or self.busy:
+            return
+        self.info.set_visible(False)
+        notice = self.load_client(client)
+        self.rebuild()
+        try:
+            m.atomic_write(m.LAST, (client + "\n").encode())
+        except OSError as exc:
+            notice = f"Não consegui salvar qual aplicativo foi escolhido. {exc}"
+        if notice:
+            self.message(notice)
+
+    def rebuild(self):
+        self.updating = True
+        self.buttons[self.s.scale].set_active(True)
+        self.updating = False
+        self.make_scope()
+        self.refresh()
 
     def display_info(self):
         display = Gdk.Display.get_default()
@@ -212,7 +280,7 @@ class Panel(Gtk.ApplicationWindow):
         if self.is_active() and not self.busy:
             self.on_monitor()
             try:
-                self.gm = m.native_gamemode()
+                self.gm = m.game_mode(self.s)
                 self.gm_known = True
             except m.PanelError:
                 self.gm_known = False
@@ -307,7 +375,7 @@ class Panel(Gtk.ApplicationWindow):
             card,
             "Resolução do jogo",
             self.game_dd,
-            tip="Resolução que o Sober recebe do Gamescope.",
+            tip=f"Resolução que o {self.s.name} recebe do Gamescope.",
         )
         row(card, "Saída", self.out_dd, tip="A opção automática usa o tamanho da tela atual.")
         row(
@@ -318,7 +386,11 @@ class Panel(Gtk.ApplicationWindow):
         row(
             card,
             "Filtro de escala",
-            dropdown(m.FILTERS, self.s.filter, lambda k: self.set_value("filter", k)),
+            dropdown(
+                {**m.supported_filters(), self.s.filter: m.FILTERS[self.s.filter]},
+                self.s.filter,
+                lambda k: self.set_value("filter", k),
+            ),
             tip="Linear suaviza a imagem. Vizinho mais próximo preserva os pixels.",
         )
         rates = {k: (f"{k} Hz" if k else f"Automática ({self.hz} Hz)") for k in m.RATES}
@@ -333,13 +405,22 @@ class Panel(Gtk.ApplicationWindow):
         self.gm_switch = check(
             "GameMode",
             self.gm,
-            "Altera também o GameMode nas preferências do Sober, inclusive fora do painel.",
+            "Altera também o GameMode nas preferências do Sober, inclusive fora do painel."
+            if self.s.client == "sober"
+            else "Usar GameMode ao iniciar o Mocktail pelo painel.",
         )
         self.gm_switch.add_css_class("subtitulo")
         self.gm_switch.connect("notify::active", self.change_gm)
         gm.append(self.gm_switch)
         self.gm_info = style(image("dialog-information-symbolic", 15), "detalhe")
         gm.append(self.gm_info)
+        gm.append(box(hexpand=True))
+        self.hud = check(
+            "MangoHud", self.s.overlay, "Mostrar FPS e uso de recursos na tela do Gamescope."
+        )
+        self.hud.add_css_class("subtitulo")
+        self.hud.connect("toggled", lambda b: self.set_value("overlay", b.get_active()))
+        gm.append(self.hud)
         column.append(gm)
 
     def resolutions(self, key, sizes):
@@ -431,26 +512,43 @@ class Panel(Gtk.ApplicationWindow):
             else:
                 tip += "\nAs duas resoluções têm a mesma proporção."
         self.ratio.set_tooltip_text(tip)
-        self.gm_info.set_tooltip_text(
-            "Ativa o GameMode para o Sober e, se estiver em uso, para o Gamescope. "
-            "A opção também vale ao iniciar o Sober fora do painel."
-            if self.gm_known
-            else "Preferência do Sober indisponível."
+        if not self.gm_known:
+            gm_note = f"Preferência do {s.name} indisponível."
+        elif s.client == "sober":
+            gm_note = "Essa opção também vale ao iniciar o Sober fora do painel."
+        elif s.mock_gm is None:
+            gm_note = "Seguindo a configuração do Mocktail. Para definir um valor só para o painel, marque ou desmarque GameMode."
+        else:
+            gm_note = "Essa opção vale só ao iniciar pelo painel. Para voltar ao padrão do Mocktail, use Opções → GameMode."
+        if s.scope and s.gm_scope:
+            gm_note += " Com GameMode ligado, o Gamescope também usa gamemoderun."
+        self.gm_info.set_tooltip_text(gm_note)
+        self.gm_switch.set_sensitive(bool(self.found) and self.gm_known and not self.busy)
+        can_hud = shutil.which("mangoapp") and "--mangoapp" in m.gamescope_options()
+        self.hud.set_sensitive(s.scope and bool(can_hud or s.overlay))
+        self.hud.set_tooltip_text(
+            "Mostrar FPS e uso de recursos sobre o jogo."
+            if can_hud
+            else "Requer mangoapp e um Gamescope com suporte a --mangoapp."
         )
-        self.gm_switch.set_sensitive(self.gm_known and not self.busy)
+        self.clientbar.set_sensitive(not self.busy)
+        self.launch_btn.get_child().get_last_child().set_text(f"Iniciar {s.name}")
         self.test_btn.set_sensitive(s.scope and not self.busy)
         self.launch_btn.set_sensitive(bool(self.found) and not self.busy)
-        if self.busy:
-            self.status.set_text(
-                "Testando a tela…  Esc para sair" if self.testing else "Sober em execução"
-            )
-        elif s.installation in self.found:
-            self.status.set_text(
-                f"Sober {self.found[s.installation]}  ({m.INSTALLS[s.installation].lower()})"
+        if s.installation in self.found:
+            self.version.set_text(
+                f"{s.name} {self.found[s.installation]}  ·  Flatpak do {m.INSTALLS[s.installation].lower()}"
             )
         else:
-            self.status.set_text("Sober não encontrado")
-        self.status.set_tooltip_text(f"Flatpak do {m.INSTALLS[s.installation].lower()}")
+            self.version.set_text("Flatpak não encontrado")
+        if self.busy:
+            status = "Testando a tela…  Esc para sair" if self.testing else f"{s.name} em execução"
+        elif s.scope:
+            status = f"{m.dimensions(s.game)} → {m.dimensions(out)}"
+        else:
+            status = "Sem Gamescope"
+        self.status.set_text(status)
+        self.status.set_tooltip_text(tip)
 
     def persist(self):
         try:
@@ -468,8 +566,12 @@ class Panel(Gtk.ApplicationWindow):
     def change_gm(self, widget, pspec):
         if self.updating or self.gm == widget.get_active():
             return
+        if self.s.client == "mocktail":
+            self.gm = widget.get_active()
+            self.set_value("mock_gm", self.gm)
+            return
         try:
-            if m.is_running():
+            if m.is_running(self.s.client):
                 raise m.PanelError("Feche o Sober para mudar a preferência do GameMode.")
             m.save_native_gamemode(widget.get_active())
             self.gm = widget.get_active()
@@ -560,51 +662,167 @@ class Panel(Gtk.ApplicationWindow):
         return False
 
     def options(self):
-        win, area = self.dialog("Opções", 458)
-        group = box(True, spacing=10, classes="grupo")
-        area.append(group)
+        s = self.s
+        win, area = self.dialog(f"Opções do {s.name}", 494)
+        pages = Gtk.Notebook()
+        area.append(pages)
+
+        def page(name):
+            group = margin(box(True, spacing=11), 14, 14)
+            pages.append_page(group, label(name))
+            return group
+
+        def number(group, caption, key, lo, hi, step=1):
+            spin = Gtk.SpinButton.new_with_range(lo, hi, step)
+            spin.set_value(getattr(s, key))
+            spin.set_width_chars(4)
+            spin.set_numeric(True)
+            spin.connect("value-changed", lambda ctrl: self.set_value(key, ctrl.get_value_as_int()))
+            row(group, caption, spin).set_sensitive(s.scope)
+            return spin
+
+        def toggle(group, caption, key, tip):
+            ctrl = switch(getattr(s, key), tip)
+            ctrl.connect("notify::active", lambda b, _: self.set_value(key, b.get_active()))
+            row(group, caption, ctrl, tip).set_sensitive(s.scope)
+
+        display = page("Tela e FPS")
         available = {k: v for k, v in m.INSTALLS.items() if k in self.found}
         inst = dropdown(
             available or m.INSTALLS,
-            self.s.installation,
+            s.installation,
             lambda k: self.set_value("installation", k),
         )
-        inst.set_sensitive(len(available) > 1)
-        row(group, "Instalação do Sober", inst)
+        inst.set_sensitive(len(available) > 1 and not self.busy)
+        row(display, f"Instalação do {s.name}", inst)
+        fps = number(display, "Limite de FPS no jogo", "fps", 0, 500)
+        hint = label(m.fps_hint(s, self.hz), "detalhe", wrap=True)
+        hint.set_max_width_chars(54)
+        display.append(hint)
+        fps.connect("value-changed", lambda _: hint.set_text(m.fps_hint(s, self.hz)))
         rates = {k: (f"{k} FPS" if k else "Sem limite extra") for k in m.BACKGROUND}
-        idle = dropdown(rates, self.s.inactive, lambda k: self.set_value("inactive", k))
+        idle = dropdown(rates, s.inactive, lambda k: self.set_value("inactive", k))
         row(
-            group,
+            display,
             "FPS em segundo plano",
             idle,
             tip="Reduz a taxa do Gamescope ao trocar de janela.",
-        ).set_sensitive(self.s.scope)
-        grab = switch(self.s.grab, "Forçar captura relativa do mouse durante a sessão")
-        grab.connect("notify::active", lambda b, _: self.set_value("grab", b.get_active()))
-        row(group, "Forçar captura do mouse", grab).set_sensitive(self.s.scope)
-        keyboard = switch(
-            self.s.keyboard,
-            "Copiar o mapa de teclas e os acentos para o XWayland do Gamescope ao iniciar.",
-        )
-        keyboard.connect("notify::active", lambda b, _: self.set_value("keyboard", b.get_active()))
-        row(group, "Usar o teclado da área de trabalho", keyboard).set_sensitive(self.s.scope)
-        area.append(
+        ).set_sensitive(s.scope)
+        sharp = number(display, "Nitidez do filtro", "sharpness", 0, 20)
+        sharp.get_parent().set_sensitive(s.scope and s.filter in m.SHARP_FILTERS)
+        display.append(
             label(
-                "Os ajustes são salvos automaticamente. O GameMode também vale para o atalho original do Sober.",
+                "FSR, NIS e SGSR usam 0 para nitidez máxima e 20 para mínima.", "detalhe", wrap=True
+            )
+        )
+
+        inputs = page("Mouse e teclado")
+        number(inputs, "Sensibilidade do mouse (%)", "sensitivity", 10, 400, 5)
+        delay = dropdown(m.HIDE, s.hide_cursor, lambda k: self.set_value("hide_cursor", k))
+        row(inputs, "Ocultar cursor após", delay).set_sensitive(s.scope)
+        toggle(
+            inputs,
+            "Forçar captura do mouse",
+            "grab",
+            "Mantém o mouse no modo relativo, mesmo com o cursor visível.",
+        )
+        toggle(inputs, "Capturar teclado", "grab_keys", "Envia atalhos de teclado ao Gamescope.")
+        toggle(
+            inputs,
+            "Usar o teclado da área de trabalho",
+            "keyboard",
+            "Copia o mapa de teclas e os acentos para o XWayland do Gamescope.",
+        )
+        inputs.append(
+            label("Super + G alterna a captura do teclado no Gamescope.", "detalhe", wrap=True)
+        )
+
+        mode = page("GameMode")
+        toggle(
+            mode,
+            "Aplicar também ao Gamescope",
+            "gm_scope",
+            "Quando GameMode estiver marcado na tela principal, executar o Gamescope com gamemoderun.",
+        )
+        if s.client == "mocktail":
+            follow = check(
+                "Seguir a configuração do Mocktail",
+                s.mock_gm is None,
+                "Desmarque para escolher o GameMode no painel, sem mudar o arquivo do Mocktail.",
+            )
+
+            def sync(button):
+                self.set_value("mock_gm", None if button.get_active() else self.gm)
+                self.gm = m.game_mode(s)
+                self.rebuild()
+
+            follow.connect("toggled", sync)
+            follow.set_sensitive(not self.busy)
+            mode.append(follow)
+            note = "A escolha feita no painel vale só para as sessões iniciadas por ele. O arquivo do Mocktail fica intacto."
+        else:
+            note = "A caixa GameMode da tela principal altera a preferência do Sober, inclusive para o atalho original."
+        mode.append(label(note, "detalhe", wrap=True))
+        mode.append(Gtk.Separator())
+        service = d.status()
+        result = label(
+            {0: "Serviço pronto para uso.", 1: "GameMode em uso.", 2: "GameMode em uso."}.get(
+                service, "Serviço indisponível."
+            ),
+            wrap=True,
+        )
+
+        def probe():
+            try:
+                proc = d.probe()
+            except (OSError, m.PanelError) as exc:
+                result.set_text(str(exc))
+                return
+            test.set_sensitive(False)
+            prefs.set_sensitive(False)
+            result.set_text("Testando o GameMode por dois segundos…")
+            registered = False
+
+            def poll():
+                nonlocal registered
+                if proc.poll() is None:
+                    if not registered:
+                        registered = d.status(proc.pid) == 2
+                    return True
+                test.set_sensitive(True)
+                prefs.set_sensitive(True)
+                result.set_text(
+                    "Teste concluído. O GameMode reconheceu o processo."
+                    if registered and proc.returncode == 0
+                    else "O GameMode não confirmou a ativação. Verifique o serviço gamemoded."
+                )
+                return False
+
+            GLib.timeout_add(300, poll)
+
+        actions = box(spacing=10)
+        test = button("Testar GameMode", probe, "media-playback-start-symbolic")
+        prefs = button("Ajustes gerais…", lambda: self.gamemode_options(win), "configure-symbolic")
+        actions.append(test)
+        actions.append(prefs)
+        mode.append(actions)
+        mode.append(result)
+        mode.append(
+            label(
+                "Os ajustes gerais afetam todos os jogos que usam GameMode nesta conta.",
                 "detalhe",
                 wrap=True,
             )
         )
+
         line = box(spacing=12)
 
         def reset():
-            self.s = m.Settings(installation=self.s.installation)
-            self.updating = True
-            self.buttons[self.s.scale].set_active(True)
-            self.updating = False
-            self.make_scope()
+            self.s = m.Settings(
+                installation=s.installation, client=s.client, mock_gm=s.mock_gm, gm_scope=s.gm_scope
+            )
+            self.rebuild()
             self.persist()
-            self.refresh()
             win.close()
 
         line.append(
@@ -612,12 +830,72 @@ class Panel(Gtk.ApplicationWindow):
                 "Redefinir tela",
                 reset,
                 "edit-undo-symbolic",
-                tip="Voltar a 1152 × 864, saída automática e Esticar.",
+                tip=f"Restaurar os padrões de imagem e controles do {s.name}.",
             )
         )
         line.append(box(hexpand=True))
         line.append(button("Pronto", win.close, classes="primario"))
         area.append(line)
+        win.present()
+
+    def gamemode_options(self, parent):
+        win, area = self.dialog("Ajustes gerais do GameMode", 480)
+        win.set_transient_for(parent)
+        area.append(
+            label(
+                "Estas opções valem para todos os jogos que usam GameMode na sua conta Linux.",
+                wrap=True,
+            )
+        )
+        try:
+            data = d.read()
+            original = d.values(data)
+        except (OSError, UnicodeError, m.PanelError) as exc:
+            area.append(label(str(exc), wrap=True))
+            area.append(button("Fechar", win.close))
+            win.present()
+            return
+        values = original.copy()
+
+        def change(key, value):
+            values[key] = value
+            apply.set_sensitive(values != original)
+
+        captions = {
+            "desiredgov": "Perfil da CPU",
+            "ioprio": "Prioridade de disco",
+            "inhibit_screensaver": "Impedir descanso da tela",
+        }
+        for key, choices in d.choices().items():
+            current = original[key]
+            if current not in choices:
+                choices[current] = f"Atual ({current})"
+            select = dropdown(choices, current, lambda v, k=key: change(k, v))
+            select.set_sensitive(len(choices) > 1)
+            row(area, captions[key], select)
+        msg = label(
+            "Herdar do sistema remove o ajuste pessoal. Ao aplicar, o painel faz uma cópia do gamemode.ini existente antes de gravar.",
+            "detalhe",
+            wrap=True,
+        )
+        area.append(msg)
+
+        def save():
+            try:
+                message = d.apply(data, {k: v for k, v in values.items() if v != original[k]})
+            except (OSError, UnicodeError, m.PanelError) as exc:
+                msg.set_text(str(exc))
+                return
+            self.message(message)
+            win.close()
+            parent.close()
+
+        buttons = box(spacing=10, halign=Gtk.Align.END)
+        buttons.append(button("Cancelar", win.close))
+        apply = button("Aplicar a todos os jogos", save, classes="primario")
+        apply.set_sensitive(False)
+        buttons.append(apply)
+        area.append(buttons)
         win.present()
 
     def command_view(self):
@@ -628,9 +906,9 @@ class Panel(Gtk.ApplicationWindow):
         code.set_max_width_chars(56)
         code.set_selectable(True)
         area.append(code)
-        note = "O GameMode do Sober está " + ("ativado." if self.gm else "desativado.")
+        note = f"O GameMode do {self.s.name} está " + ("ativado." if self.gm else "desativado.")
         if not self.gm_known:
-            note = "Não consegui ler o GameMode interno do Sober."
+            note = f"Não consegui ler o GameMode interno do {self.s.name}."
         area.append(
             label(
                 note
@@ -646,7 +924,7 @@ class Panel(Gtk.ApplicationWindow):
             copybtn.set_child(label("Copiado"))
 
         line.append(button("Último registro", self.open_log, "text-x-generic-symbolic"))
-        line.get_first_child().set_sensitive(m.LOG.is_file())
+        line.get_first_child().set_sensitive(self.s.logfile.is_file())
         line.append(box(hexpand=True))
         copybtn = button("Copiar comando", copy, "edit-copy-symbolic", "primario")
         line.append(copybtn)
@@ -654,11 +932,11 @@ class Panel(Gtk.ApplicationWindow):
         win.present()
 
     def open_log(self):
-        if m.LOG.exists():
+        if self.s.logfile.exists():
             try:
-                Gio.AppInfo.launch_default_for_uri(m.LOG.as_uri(), None)
+                Gio.AppInfo.launch_default_for_uri(self.s.logfile.as_uri(), None)
             except GLib.Error:
-                self.message(f"Registro em {m.LOG}")
+                self.message(f"Registro em {self.s.logfile}")
 
     def launch(self, test):
         if self.busy:
@@ -667,7 +945,7 @@ class Panel(Gtk.ApplicationWindow):
         try:
             m.preflight(self.s, self.gm, test)
             args = m.build_command(self.s, self.screen, self.hz, self.gm, test)
-            self.process = m.start(args)
+            self.process = m.start(args, self.s.logfile)
         except (OSError, ValueError, m.PanelError) as exc:
             self.message(str(exc))
             return
@@ -684,7 +962,7 @@ class Panel(Gtk.ApplicationWindow):
         self.process = None
         self.refresh()
         if code:
-            task = "O teste" if self.testing else "O Sober"
+            task = "O teste" if self.testing else f"O {self.s.name}"
             self.message(
                 f"{task} terminou com erro ({code}). Veja o último registro em “Comando”.", 15000
             )

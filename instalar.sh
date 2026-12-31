@@ -24,7 +24,7 @@ if [[ -e "$comando" || -L "$comando" ]]; then
     fi
 fi
 install -d "$destino" "$(dirname "$atalho")" "$(dirname "$icone")" "$(dirname "$comando")"
-for arquivo in motor.py teste.py cena.py teclado.py previa.jpg painel-sober.svg estilo.css LEIA-ME.md LICENSE; do
+for arquivo in motor.py desempenho.py teste.py cena.py teclado.py previa.jpg painel-sober.svg estilo.css LEIA-ME.md LICENSE; do
     install -m 644 "$arquivo" "$destino/$arquivo"
 done
 install -m 755 painel.py "$destino/painel.py"
@@ -37,19 +37,19 @@ exe=sys.argv[2].replace('\\',r'\\\\').replace('"',r'\\"').replace('$',r'\\$').re
 desktop = f"""[Desktop Entry]
 Version=1.0
 Type=Application
-Name=Painel do Sober
-GenericName=Configuração de tela para o Sober
-Comment=Estique a tela e inicie o Roblox com Gamescope e GameMode
+Name=Painel do Sober e Mocktail
+GenericName=Escala e desempenho do Roblox no Linux
+Comment=Configure o Sober e o Mocktail com Gamescope e GameMode
 Exec="{exe}"
 Icon=local.sober.Painel
 Terminal=false
 StartupNotify=true
 Categories=Game;
-Keywords=Sober;Roblox;Gamescope;GameMode;Esticar;Resolução;Tela;Stretched;
+Keywords=Sober;Mocktail;Mocktall;Roblox;Gamescope;GameMode;Esticar;Resolução;Tela;Stretched;
 """
 Path(sys.argv[1]).write_text(desktop,encoding="utf-8")
 PY
 if command -v desktop-file-validate >/dev/null; then desktop-file-validate "$atalho"; fi
 if command -v update-desktop-database >/dev/null; then update-desktop-database "$dados/applications" || true; fi
 if command -v kbuildsycoca6 >/dev/null; then kbuildsycoca6 --noincremental >/dev/null 2>&1 || true; fi
-printf 'Instalado. Procure "Painel do Sober" no menu de aplicativos ou execute %s\n' "$comando"
+printf 'Instalado. Procure "Painel do Sober e Mocktail" no menu de aplicativos ou execute %s\n' "$comando"

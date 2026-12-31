@@ -7,4 +7,7 @@ __pycache__/
 .env
 *.zip
 painel.json
+mocktail.json
+ultimo-cliente
+gamemode.ini*
 config-sober.anterior.json

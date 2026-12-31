@@ -14,7 +14,7 @@ from cena import paint
 
 def executar(w, h):
     loop = GLib.MainLoop()
-    win = Gtk.Window(title="Painel do Sober • Teste de escala")
+    win = Gtk.Window(title="Painel do Sober e Mocktail • Teste de escala")
     win.set_decorated(False)
     win.set_default_size(w, h)
     area = Gtk.DrawingArea()

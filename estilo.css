@@ -50,7 +50,7 @@ window.painel {
 .painel button:hover { border-color: @foco; background: #343e45; }
 .painel button:active, .painel button:checked { background: #233e4c; border-color: @foco; }
 .painel button:focus-visible, .painel checkbutton:focus-visible { outline: 2px solid @foco; outline-offset: 2px; }
-.painel button:disabled { color: @secundario; }
+.painel button:disabled { color: @secundario; opacity: .64; }
 .painel button.acao { padding: 4px 13px; }
 .painel button.primario { background: #204b62; border-color: @foco; color: #f7fcff; font-weight: 550; }
 .painel button.primario:hover { background: #27607e; }
@@ -100,3 +100,29 @@ window.painel {
 .painel spinbutton { background:@campo; color: @texto; border:1px solid @linha; border-radius:4px; }
 .painel spinbutton button { border:none; background:transparent; padding:4px; }
 .painel spinbutton button:hover { background:#343c44; }
+
+.painel .clientes {
+  padding: 0 18px 0 6px;
+  background: #25282c;
+  border-bottom: 1px solid #44494d;
+}
+.painel .clientes button {
+  padding: 8px 16px 6px;
+  background: transparent;
+  color: @secundario;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+.painel .clientes button:checked {
+  color: @texto;
+  border-color: @foco;
+  background: #2a343b;
+  font-weight: 600;
+}
+.painel .clientes button:hover { background: #334049; color: @texto; }
+.painel .clientes button:disabled { opacity: .52; }
+.painel notebook { border: 1px solid #46494e; border-radius: 4px; }
+.painel notebook > header { background: @painel; border: 0; padding: 0; }
+.painel notebook > header tab { margin: 0; padding: 6px 12px; color: @secundario; }
+.painel notebook > header tab:checked { background: #2a343b; box-shadow: inset 0 -2px @foco; color: @texto; font-weight: 600; }
